@@ -79,10 +79,7 @@ export class TwitterClientInstance implements ITwitterClient {
     // Discovery service for autonomous content discovery
     const discoveryEnabled =
       (getSetting(runtime, "TWITTER_ENABLE_DISCOVERY") ??
-        process.env.TWITTER_ENABLE_DISCOVERY) === "true" ||
-      (actionsEnabled &&
-        (getSetting(runtime, "TWITTER_ENABLE_DISCOVERY") ??
-          process.env.TWITTER_ENABLE_DISCOVERY) !== "false");
+        process.env.TWITTER_ENABLE_DISCOVERY) === "true";
 
     if (discoveryEnabled) {
       logger.info("Twitter discovery service is ENABLED");
