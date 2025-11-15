@@ -22,6 +22,8 @@ export const twitterEnvSchema = z.object({
   TWITTER_ENABLE_POST: z.string().default("false"),
   TWITTER_ENABLE_REPLIES: z.string().default("true"),
   TWITTER_ENABLE_ACTIONS: z.string().default("false"), // likes, retweets, quotes
+  TWITTER_ENABLE_DISCOVERY: z.string().default("false"), // autonomous content discovery
+  TWITTER_DISABLE_INITIAL_TIMELINE: z.string().default("false"),
 
   // Timing configuration (all in minutes)
   TWITTER_POST_INTERVAL: z.string().default("120"), // minutes between posts (deprecated, kept for backwards compatibility)
@@ -152,6 +154,20 @@ export async function validateTwitterConfig(
         (
           config.TWITTER_ENABLE_ACTIONS ??
           getSetting(runtime, "TWITTER_ENABLE_ACTIONS") ??
+          "false"
+        ).toLowerCase() === "true",
+      ),
+      TWITTER_ENABLE_DISCOVERY: String(
+        (
+          config.TWITTER_ENABLE_DISCOVERY ??
+          getSetting(runtime, "TWITTER_ENABLE_DISCOVERY") ??
+          "false"
+        ).toLowerCase() === "true",
+      ),
+      TWITTER_DISABLE_INITIAL_TIMELINE: String(
+        (
+          config.TWITTER_DISABLE_INITIAL_TIMELINE ??
+          getSetting(runtime, "TWITTER_DISABLE_INITIAL_TIMELINE") ??
           "false"
         ).toLowerCase() === "true",
       ),
@@ -307,6 +323,8 @@ function getDefaultConfig(): TwitterConfig {
     TWITTER_ENABLE_POST: getConfig("TWITTER_ENABLE_POST") || "false",
     TWITTER_ENABLE_REPLIES: getConfig("TWITTER_ENABLE_REPLIES") || "true",
     TWITTER_ENABLE_ACTIONS: getConfig("TWITTER_ENABLE_ACTIONS") || "false",
+    TWITTER_ENABLE_DISCOVERY: getConfig("TWITTER_ENABLE_DISCOVERY") || "false",
+    TWITTER_DISABLE_INITIAL_TIMELINE: getConfig("TWITTER_DISABLE_INITIAL_TIMELINE") || "false",
     TWITTER_POST_INTERVAL: getConfig("TWITTER_POST_INTERVAL") || "120",
     TWITTER_POST_INTERVAL_MIN: getConfig("TWITTER_POST_INTERVAL_MIN") || "90",
     TWITTER_POST_INTERVAL_MAX: getConfig("TWITTER_POST_INTERVAL_MAX") || "150",

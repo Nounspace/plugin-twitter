@@ -174,7 +174,8 @@ TWITTER_RETRY_LIMIT=5              # Maximum retry attempts for failed operation
 TWITTER_ENABLE_POST=false          # Enable autonomous tweet posting
 TWITTER_ENABLE_REPLIES=true        # Enable mention and reply handling
 TWITTER_ENABLE_ACTIONS=false       # Enable timeline actions (likes, retweets, quotes)
-TWITTER_ENABLE_DISCOVERY=          # Enable discovery service (defaults to true if ACTIONS enabled)
+TWITTER_ENABLE_DISCOVERY=false     # Enable discovery service for autonomous content discovery and growth
+TWITTER_DISABLE_INITIAL_TIMELINE=false # Disable initial timeline population on startup to reduce API usage
 
 # Timing Configuration (all in minutes)
 # For natural behavior, set MIN/MAX intervals - the agent will randomly choose between them

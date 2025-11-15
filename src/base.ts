@@ -404,7 +404,17 @@ export class ClientBase {
     }
 
     await this.loadLatestCheckedTweetId();
-    await this.populateTimeline();
+
+    const timelinePopulation =
+    this.state?.TWITTER_DISABLE_INITIAL_TIMELINE ||
+    (this.runtime && typeof this.runtime.getSetting === "function"
+      ? this.runtime.getSetting("TWITTER_DISABLE_INITIAL_TIMELINE")
+      : null) ||
+    process.env.TWITTER_DISABLE_INITIAL_TIMELINE;
+
+    if(timelinePopulation !== "true") {
+      await this.populateTimeline();
+    }
   }
 
   async fetchOwnPosts(count: number): Promise<Tweet[]> {
