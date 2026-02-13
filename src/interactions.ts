@@ -509,22 +509,53 @@ Response (YES/NO):`;
         process.env.TWITTER_AUTO_RESPOND_REPLIES) !== 'false';
 
     // Filter based on AUTO_RESPOND settings
-    uniqueTweetCandidates = uniqueTweetCandidates.filter((tweet) => {
-      // Check if this is a reply to one of our tweets by verifying the parent tweet author
-      const isReplyToUs = tweet.inReplyToStatus?.userId === this.client.profile.id;
+    if (!autoRespondMentions || !autoRespondReplies) {
+      const inReplyToIds = Array.from(
+        new Set(
+          uniqueTweetCandidates
+            .map((tweet) => tweet.inReplyToStatusId)
+            .filter((id): id is string => Boolean(id))
+        )
+      );
+      const parentTweetAuthorMap = new Map<string, string>();
 
-      if (isReplyToUs && !autoRespondReplies) {
-        logger.log(`Skipping reply from @${tweet.username} - TWITTER_AUTO_RESPOND_REPLIES is disabled`);
-        return false;
+      if (inReplyToIds.length > 0) {
+        try {
+          const parentTweets = await this.client.twitterClient.getTweetsV2(inReplyToIds, {
+            tweetFields: ['author_id'],
+          });
+          for (const parentTweet of parentTweets) {
+            if (parentTweet.id && parentTweet.userId) {
+              parentTweetAuthorMap.set(parentTweet.id, parentTweet.userId);
+            }
+          }
+        } catch (error) {
+          logger.warn('Unable to resolve parent tweet authors for mention/reply filtering', error);
+        }
       }
 
-      if (!isReplyToUs && !autoRespondMentions) {
-        logger.log(`Skipping mention from @${tweet.username} - TWITTER_AUTO_RESPOND_MENTIONS is disabled`);
-        return false;
-      }
+      uniqueTweetCandidates = uniqueTweetCandidates.filter((tweet) => {
+        const parentAuthorId =
+          tweet.inReplyToStatus?.userId ||
+          (tweet.inReplyToStatusId
+            ? parentTweetAuthorMap.get(tweet.inReplyToStatusId)
+            : undefined);
+        const isReplyToUs =
+          !!parentAuthorId && parentAuthorId === this.client.profile.id;
 
-      return true;
-    });
+        if (isReplyToUs && !autoRespondReplies) {
+          logger.log(`Skipping reply from @${tweet.username} - TWITTER_AUTO_RESPOND_REPLIES is disabled`);
+          return false;
+        }
+
+        if (!isReplyToUs && !autoRespondMentions) {
+          logger.log(`Skipping mention from @${tweet.username} - TWITTER_AUTO_RESPOND_MENTIONS is disabled`);
+          return false;
+        }
+
+        return true;
+      });
+    }
 
     // Get max interactions per run setting
     const maxInteractionsPerRun = parseInt(

@@ -7,6 +7,7 @@ import { SearchMode } from "../../client";
 vi.mock("@elizaos/core", () => ({
   createUniqueUuid: vi.fn((runtime, id) => `uuid-${id}`),
   logger: {
+    info: vi.fn(),
     error: vi.fn(),
     warn: vi.fn(),
   },
@@ -30,6 +31,7 @@ describe("TwitterPostService", () => {
       fetchHomeTimeline: vi.fn(),
       twitterClient: {
         sendTweet: vi.fn(),
+        uploadMedia: vi.fn().mockResolvedValue("media-123"),
         deleteTweet: vi.fn(),
         getTweet: vi.fn(),
         getUserTweets: vi.fn(),
@@ -140,10 +142,7 @@ describe("TwitterPostService", () => {
       expect(post.inReplyTo).toBe("tweet-789");
     });
 
-    it("should warn about media uploads", async () => {
-      const { logger } = await import("@elizaos/core");
-      const warnSpy = vi.spyOn(logger, "warn").mockImplementation(() => {});
-
+    it("should upload media and pass media IDs to sendTweet", async () => {
       const mockResult = { id: "tweet-123" };
       mockClient.twitterClient.sendTweet.mockResolvedValue(mockResult);
 
@@ -156,11 +155,17 @@ describe("TwitterPostService", () => {
 
       await service.createPost(options);
 
-      expect(warnSpy).toHaveBeenCalledWith(
-        "Media upload not currently supported with Twitter API v2",
+      expect(mockClient.twitterClient.uploadMedia).toHaveBeenCalledWith(
+        options.media[0].data,
+        { mimeType: "image/png" },
       );
-
-      warnSpy.mockRestore();
+      expect(mockClient.twitterClient.sendTweet).toHaveBeenCalledWith(
+        "Post with media",
+        undefined,
+        options.media,
+        false,
+        ["media-123"],
+      );
     });
   });
 

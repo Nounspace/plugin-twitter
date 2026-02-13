@@ -52,6 +52,7 @@ export async function* searchTweets(
       "tweet.fields": [
         "id",
         "text",
+        "conversation_id",
         "created_at",
         "author_id",
         "referenced_tweets",
@@ -65,12 +66,32 @@ export async function* searchTweets(
         "author_id",
         "attachments.media_keys",
         "referenced_tweets.id",
+        "referenced_tweets.id.author_id",
       ],
     });
 
     let count = 0;
     for await (const tweet of searchIterator) {
       if (count >= maxTweets) break;
+
+      const author = searchIterator.includes?.users?.find(
+        (u) => u.id === tweet.author_id,
+      );
+      const inReplyToStatusId = tweet.referenced_tweets?.find(
+        (rt) => rt.type === "replied_to",
+      )?.id;
+      const referencedTweets = (searchIterator.includes as { tweets?: any[] })
+        ?.tweets;
+      const inReplyToStatus = inReplyToStatusId
+        ? referencedTweets?.find(
+            (includedTweet) => includedTweet.id === inReplyToStatusId,
+          )
+        : undefined;
+      const inReplyToAuthor = inReplyToStatus?.author_id
+        ? searchIterator.includes?.users?.find(
+            (u) => u.id === inReplyToStatus.author_id,
+          )
+        : undefined;
 
       // Convert to Tweet format
       const convertedTweet: Tweet = {
@@ -81,13 +102,9 @@ export async function* searchTweets(
           : Date.now(),
         timeParsed: tweet.created_at ? new Date(tweet.created_at) : new Date(),
         userId: tweet.author_id || "",
-        name:
-          searchIterator.includes?.users?.find((u) => u.id === tweet.author_id)
-            ?.name || "",
-        username:
-          searchIterator.includes?.users?.find((u) => u.id === tweet.author_id)
-            ?.username || "",
-        conversationId: tweet.id,
+        name: author?.name || "",
+        username: author?.username || "",
+        conversationId: tweet.conversation_id || tweet.id,
         hashtags: tweet.entities?.hashtags?.map((h) => h.tag) || [],
         mentions:
           tweet.entities?.mentions?.map((m) => ({
@@ -95,6 +112,22 @@ export async function* searchTweets(
             username: m.username || "",
             name: "",
           })) || [],
+        inReplyToStatusId,
+        inReplyToStatus: inReplyToStatus
+          ? {
+              id: inReplyToStatus.id,
+              text: inReplyToStatus.text || "",
+              userId: inReplyToStatus.author_id || "",
+              name: inReplyToAuthor?.name || "",
+              username: inReplyToAuthor?.username || "",
+              hashtags: [],
+              mentions: [],
+              photos: [],
+              thread: [],
+              urls: [],
+              videos: [],
+            }
+          : undefined,
         photos: [],
         thread: [],
         urls: tweet.entities?.urls?.map((u) => u.expanded_url || u.url) || [],

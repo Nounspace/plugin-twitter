@@ -72,33 +72,41 @@ export class TwitterPostService implements IPostService {
       const mediaIds: string[] = [];
 
       if (options.media && options.media.length > 0) {
-        logger.log(`Uploading ${options.media.length} media file(s)...`);
+        logger.info(`Uploading ${options.media.length} media file(s)...`);
 
         for (const media of options.media) {
           try {
             // Upload media using Twitter API v1 (v2 doesn't support media upload yet)
             const mediaId = await this.client.twitterClient.uploadMedia(media.data, {
-              mimeType: media.mediaType,
+              mimeType: media.type,
             });
 
             mediaIds.push(mediaId);
-            logger.log(`Media uploaded successfully. Media ID: ${mediaId}`);
+            logger.info(`Media uploaded successfully. Media ID: ${mediaId}`);
           } catch (error) {
             logger.error("Error uploading media:", error);
             // Continue with other media files even if one fails
           }
         }
 
-        logger.log(`Successfully uploaded ${mediaIds.length}/${options.media.length} media file(s)`);
+        logger.info(
+          `Successfully uploaded ${mediaIds.length}/${options.media.length} media file(s)`
+        );
       }
 
-      const result = await this.client.twitterClient.sendTweet(
-        options.text,
-        options.inReplyTo,
-        options.media, // Keep for backward compatibility
-        false, // hideLinkPreview
-        mediaIds, // Pass uploaded media IDs
-      );
+      const result =
+        mediaIds.length > 0
+          ? await this.client.twitterClient.sendTweet(
+              options.text,
+              options.inReplyTo,
+              options.media, // Keep for backward compatibility
+              false, // hideLinkPreview
+              mediaIds, // Pass uploaded media IDs
+            )
+          : await this.client.twitterClient.sendTweet(
+              options.text,
+              options.inReplyTo,
+            );
 
       const tweetId = await this.extractTweetId(result);
       if (!tweetId) {
